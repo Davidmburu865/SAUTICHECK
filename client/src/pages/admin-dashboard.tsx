@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -48,7 +49,8 @@ export default function AdminDashboard() {
       source: "",
       author: "",
       imageUrl: "",
-      verified: true,
+      imageCredit: "",
+      verified: 1,
     },
   });
 
@@ -61,7 +63,7 @@ export default function AdminDashboard() {
       category: "",
       actionText: "",
       actionUrl: "",
-      isActive: true,
+      isActive: 1,
     },
   });
 
@@ -106,6 +108,14 @@ export default function AdminDashboard() {
       const response = await fetch('/api/jobs?limit=50', {
         headers: auth.getAuthHeaders(),
       });
+      return response.json();
+    },
+  });
+
+  const { data: pendingData, isLoading: pendingLoading } = useQuery({
+    queryKey: ['/api/admin/articles/pending'],
+    queryFn: async () => {
+      const response = await fetch('/api/admin/articles/pending', { headers: auth.getAuthHeaders() });
       return response.json();
     },
   });
@@ -177,9 +187,39 @@ export default function AdminDashboard() {
     },
   });
 
+  const approveArticleMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const response = await apiRequest('POST', `/api/admin/articles/${id}/approve`);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/articles'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/articles/pending'] });
+      toast({ title: 'Article approved', description: 'The article has been published' });
+    },
+    onError: (error: any) => {
+      toast({ title: 'Failed to approve', description: error.message, variant: 'destructive' });
+    },
+  });
+
+  const rejectArticleMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const response = await apiRequest('POST', `/api/admin/articles/${id}/reject`);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/articles/pending'] });
+      toast({ title: 'Article rejected', description: 'The submission was rejected' });
+    },
+    onError: (error: any) => {
+      toast({ title: 'Failed to reject', description: error.message, variant: 'destructive' });
+    },
+  });
+
   const articles = articlesData?.articles || [];
   const alerts = alertsData?.alerts || [];
   const jobs = jobsData?.jobs || [];
+  const pending = pendingData?.pending || [];
 
   return (
     <div className="min-h-screen bg-background">
@@ -314,6 +354,35 @@ export default function AdminDashboard() {
 
           {/* Articles Tab */}
           <TabsContent value="articles" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Pending User Submissions</CardTitle>
+                <CardDescription>
+                  Review articles requested by users before publishing
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {pendingLoading ? (
+                  <div>Loading pending submissions...</div>
+                ) : (
+                  <div className="space-y-3">
+                    {pending.length === 0 && <div>No pending submissions</div>}
+                    {pending.map((p: any) => (
+                      <div key={p.id} className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm font-medium truncate"><Link to={`/article/${p.id}`} className="text-primary hover:underline">{p.title}</Link></p>
+                          <p className="text-xs text-muted-foreground">{p.excerpt}</p>
+                        </div>
+                        <div className="space-x-2">
+                          <Button onClick={() => approveArticleMutation.mutate(p.id)} size="sm">Approve</Button>
+                          <Button onClick={() => rejectArticleMutation.mutate(p.id)} size="sm" variant="destructive">Reject</Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
             <div className="grid lg:grid-cols-2 gap-6">
               <Card>
                 <CardHeader>
@@ -515,6 +584,20 @@ export default function AdminDashboard() {
                             <FormLabel>Title</FormLabel>
                             <FormControl>
                               <Input placeholder="Alert title" {...field} data-testid="input-alert-title" />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={articleForm.control}
+                        name="imageCredit"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Image Credit</FormLabel>
+                            <FormControl>
+                              <Input placeholder="Photo credit / source" {...field} />
                             </FormControl>
                             <FormMessage />
                           </FormItem>

@@ -57,68 +57,102 @@ export function Navigation() {
             </div>
           </Link>
 
-          <nav className="desktop-nav hidden md:flex items-center space-x-6">
+          <nav className="desktop-nav hidden md:flex items-center space-x-1">
             <Link 
               href="/" 
-              className={`flex items-center space-x-2 transition-colors duration-200 font-medium ${
-                location === '/' ? 'text-secondary' : 'text-primary-foreground hover:text-secondary'
+              className={`px-4 py-2 rounded-lg flex items-center space-x-2 transition-all duration-200 font-semibold ${
+                location === '/' 
+                  ? 'bg-white/20 text-white shadow-lg' 
+                  : 'text-white hover:bg-white/10 hover:text-white'
               }`}
               data-testid="link-home"
             >
-              <i className="fas fa-home"></i>
+              <i className="fas fa-home text-lg"></i>
               <span>News Feed</span>
             </Link>
             <Link 
               href="/fact-check" 
-              className={`flex items-center space-x-2 transition-colors duration-200 ${
-                location === '/fact-check' ? 'text-secondary' : 'text-primary-foreground/80 hover:text-secondary'
+              className={`px-4 py-2 rounded-lg flex items-center space-x-2 transition-all duration-200 font-semibold ${
+                location === '/fact-check' 
+                  ? 'bg-white/20 text-white shadow-lg' 
+                  : 'text-white hover:bg-white/10 hover:text-white'
               }`}
               data-testid="link-fact-check"
             >
-              <i className="fas fa-search"></i>
+              <i className="fas fa-search text-lg"></i>
               <span>Fact Check</span>
             </Link>
             <Link 
               href="/civic-alerts" 
-              className={`flex items-center space-x-2 transition-colors duration-200 ${
-                location === '/civic-alerts' ? 'text-secondary' : 'text-primary-foreground/80 hover:text-secondary'
+              className={`px-4 py-2 rounded-lg flex items-center space-x-2 transition-all duration-200 font-semibold ${
+                location === '/civic-alerts' 
+                  ? 'bg-white/20 text-white shadow-lg' 
+                  : 'text-white hover:bg-white/10 hover:text-white'
               }`}
               data-testid="link-civic-alerts"
             >
-              <i className="fas fa-bell"></i>
+              <i className="fas fa-bell text-lg"></i>
               <span>Civic Alerts</span>
             </Link>
             <Link 
               href="/jobs" 
-              className={`flex items-center space-x-2 transition-colors duration-200 ${
-                location === '/jobs' ? 'text-secondary' : 'text-primary-foreground/80 hover:text-secondary'
+              className={`px-4 py-2 rounded-lg flex items-center space-x-2 transition-all duration-200 font-semibold ${
+                location === '/jobs' 
+                  ? 'bg-white/20 text-white shadow-lg' 
+                  : 'text-white hover:bg-white/10 hover:text-white'
               }`}
               data-testid="link-jobs"
             >
-              <i className="fas fa-briefcase"></i>
+              <i className="fas fa-briefcase text-lg"></i>
               <span>Jobs</span>
             </Link>
             <Link 
               href="/bookmarks" 
-              className={`flex items-center space-x-2 transition-colors duration-200 ${
-                location === '/bookmarks' ? 'text-secondary' : 'text-primary-foreground/80 hover:text-secondary'
+              className={`px-4 py-2 rounded-lg flex items-center space-x-2 transition-all duration-200 font-semibold ${
+                location === '/bookmarks' 
+                  ? 'bg-white/20 text-white shadow-lg' 
+                  : 'text-white hover:bg-white/10 hover:text-white'
               }`}
               data-testid="link-bookmarks"
             >
-              <i className="fas fa-bookmark"></i>
+              <i className="fas fa-bookmark text-lg"></i>
               <span>Bookmarks</span>
+            </Link>
+            <Link 
+              href="/chat" 
+              className={`px-4 py-2 rounded-lg flex items-center space-x-2 transition-all duration-200 font-semibold ${
+                location === '/chat' 
+                  ? 'bg-white/20 text-white shadow-lg' 
+                  : 'text-white hover:bg-white/10 hover:text-white'
+              }`}
+              data-testid="link-chat"
+            >
+              <i className="fas fa-comments text-lg"></i>
+              <span>Sauti Chat</span>
+            </Link>
+            <Link 
+              href="/upload-article" 
+              className={`px-4 py-2 rounded-lg flex items-center space-x-2 transition-all duration-200 font-semibold ${
+                location === '/upload-article' 
+                  ? 'bg-white/20 text-white shadow-lg' 
+                  : 'text-white hover:bg-white/10 hover:text-white'
+              }`}
+              data-testid="link-upload-article"
+            >
+              <i className="fas fa-upload text-lg"></i>
+              <span>Submit Article</span>
             </Link>
           </nav>
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="flex items-center space-x-2 text-primary-foreground hover:text-secondary transition-colors duration-200" data-testid="button-user-menu">
+              <Button variant="ghost" className="flex items-center space-x-2 text-white hover:bg-white/10 transition-all duration-200 px-3 py-2 rounded-lg font-semibold" data-testid="button-user-menu">
                 <Avatar className="w-8 h-8">
-                  <AvatarFallback className="bg-secondary text-white text-sm font-semibold">
+                  <AvatarFallback className="bg-accent text-gray-900 text-sm font-bold">
                     {user?.firstName?.[0]}{user?.lastName?.[0]}
                   </AvatarFallback>
                 </Avatar>
-                <span className="hidden sm:block">{user?.firstName}</span>
+                <span className="hidden sm:block text-white">{user?.firstName}</span>
                 <i className="fas fa-chevron-down text-xs"></i>
               </Button>
             </DropdownMenuTrigger>

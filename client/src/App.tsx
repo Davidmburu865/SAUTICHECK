@@ -7,9 +7,9 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Navigation } from "@/components/ui/navigation";
 import { Sidebar } from "@/components/ui/sidebar";
 import { MobileNav } from "@/components/ui/mobile-nav";
-import { SautiChatbot } from "@/components/sauti-chatbot";
 import { auth } from "@/lib/auth";
 import NotFound from "@/pages/not-found";
+import Landing from "@/pages/landing";
 import Home from "@/pages/home";
 import Login from "@/pages/login";
 import Register from "@/pages/register";
@@ -17,11 +17,13 @@ import FactCheckPage from "@/pages/fact-check";
 import CivicAlertsPage from "@/pages/civic-alerts";
 import JobsPage from "@/pages/jobs";
 import BookmarksPage from "@/pages/bookmarks";
+import UploadArticlePage from "@/pages/upload-article";
 import AdminDashboard from "@/pages/admin-dashboard";
+import ChatPage from "@/pages/chat";
+import ArticlePage from "@/pages/article";
+import { useEffect } from "react";
 
 function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
-  const [chatbotOpen, setChatbotOpen] = useState(false);
-
   return (
     <>
       <Navigation />
@@ -32,7 +34,6 @@ function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
         </main>
       </div>
       <MobileNav />
-      <SautiChatbot isOpen={chatbotOpen} onToggle={() => setChatbotOpen(!chatbotOpen)} />
     </>
   );
 }
@@ -71,6 +72,15 @@ function Router() {
 
   return (
     <Switch>
+      {/* Landing page - Public route shown before authentication */}
+      <Route path="/landing">
+        {isAuthenticated ? (
+          <AuthenticatedLayout><Home /></AuthenticatedLayout>
+        ) : (
+          <Landing />
+        )}
+      </Route>
+
       {/* Public routes */}
       <Route path="/login">
         {isAuthenticated ? (
@@ -90,9 +100,13 @@ function Router() {
 
       {/* Protected routes */}
       <Route path="/">
-        <ProtectedRoute>
-          <Home />
-        </ProtectedRoute>
+        {isAuthenticated ? (
+          <ProtectedRoute>
+            <Home />
+          </ProtectedRoute>
+        ) : (
+          <Landing />
+        )}
       </Route>
 
       <Route path="/fact-check">
@@ -116,6 +130,24 @@ function Router() {
       <Route path="/bookmarks">
         <ProtectedRoute>
           <BookmarksPage />
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/upload-article">
+        <ProtectedRoute>
+          <UploadArticlePage />
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/chat">
+        <ProtectedRoute>
+          <ChatPage />
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/article/:id">
+        <ProtectedRoute>
+          <ArticlePage />
         </ProtectedRoute>
       </Route>
 

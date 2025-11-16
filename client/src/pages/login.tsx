@@ -33,7 +33,7 @@ export default function Login() {
         description: "Welcome back to SautiCheck!",
       });
       if (res.user.role === "admin") {
-        setLocation("/admin-dashboard");
+        setLocation("/admin");
       } else {
         setLocation("/");
       }
@@ -59,6 +59,9 @@ export default function Login() {
           <CardDescription className="text-base text-gray-500 mt-2">
             Sign in to your <span className="font-semibold text-blue-600">SautiCheck</span> account to continue
           </CardDescription>
+          <p className="text-xs text-amber-600 mt-3 p-2 bg-amber-50 rounded">
+            💡 If you were previously logged in, please log in again with your credentials.
+          </p>
         </CardHeader>
         <CardContent>
           <Form {...form}>
@@ -117,7 +120,7 @@ export default function Login() {
                 )}
               </Button>
             </form>
-
+          </Form>
           <div className="mt-8 text-center">
             <p className="text-sm text-gray-500">
               Don't have an account?{' '}

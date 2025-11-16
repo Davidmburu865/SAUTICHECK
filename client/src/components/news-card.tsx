@@ -93,6 +93,9 @@ export function NewsCard({ article, variant = "regular" }: NewsCardProps) {
               <span className="text-primary hover:text-primary/80 font-medium">Read More →</span>
             </div>
           </div>
+          {article.imageCredit && (
+            <p className="text-xs text-muted-foreground mt-1">{article.imageCredit}</p>
+          )}
         </Link>
       </article>
     );
@@ -107,6 +110,9 @@ export function NewsCard({ article, variant = "regular" }: NewsCardProps) {
             alt={article.title} 
             className="w-full h-32 object-cover"
           />
+        )}
+        {article.imageCredit && (
+          <p className="text-xs text-muted-foreground mt-1">{article.imageCredit}</p>
         )}
         <div className="p-4">
           <div className="flex items-center justify-between mb-2">

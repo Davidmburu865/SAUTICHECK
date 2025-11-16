@@ -9,6 +9,22 @@ import { apiRequest } from "@/lib/queryClient";
 import { auth } from "@/lib/auth";
 import { formatDistanceToNow } from "date-fns";
 
+// Simple markdown to JSX converter for common formatting
+const formatMessage = (text: string) => {
+  return text
+    .split('\n')
+    .map((line, idx) => {
+      // Handle bold text
+      line = line.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+      // Handle numbered lists
+      if (line.match(/^\d+\.\s/)) {
+        return `<div key=${idx} class="ml-4 my-1">${line}</div>`;
+      }
+      return line;
+    })
+    .join('\n');
+};
+
 interface ChatMessage {
   id: string;
   message: string;
@@ -53,9 +69,16 @@ export function SautiChatbot({ isOpen, onToggle }: ChatbotProps) {
       let errorDescription = "Failed to get response from Sauti. Please try again.";
       let errorMessage = "Sorry, I'm having trouble responding right now. Please try again later.";
       
-      if (error.message === "Access token required" || error.status === 401) {
+      if (error.message === "Access token required" || error.message?.includes?.("401")) {
         errorDescription = "Please log in to chat with Sauti";
         errorMessage = "Please log in to your account to start chatting with me.";
+      } else if (error.message?.includes?.("403") || error.message?.includes?.("Invalid token")) {
+        errorDescription = "Your session has expired. Please log out and log back in.";
+        errorMessage = "Your session has expired. Please log out and log back in to continue chatting.";
+        // Optionally redirect to login
+        setTimeout(() => {
+          window.location.href = '/login';
+        }, 2000);
       }
       
       toast({
@@ -169,14 +192,21 @@ export function SautiChatbot({ isOpen, onToggle }: ChatbotProps) {
                   data-testid={`chat-message-${message.isBot ? 'bot' : 'user'}-${message.id}`}
                 >
                   <div
-                    className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${
+                    className={`max-w-xs rounded-lg px-3 py-2 text-sm ${
                       message.isBot
                         ? 'bg-muted text-foreground'
                         : 'bg-primary text-primary-foreground'
                     }`}
                   >
-                    <p className="mb-1">{message.message}</p>
-                    <p className="text-xs opacity-70">
+                    {/* Render message with line breaks and basic formatting */}
+                    <div className="whitespace-pre-wrap break-words leading-relaxed">
+                      {message.message.split('\n').map((line, idx) => (
+                        <div key={idx} className={line.trim() === '' ? 'h-2' : ''}>
+                          {line}
+                        </div>
+                      ))}
+                    </div>
+                    <p className="text-xs opacity-70 mt-2">
                       {formatDistanceToNow(message.timestamp, { addSuffix: true })}
                     </p>
                   </div>
@@ -197,13 +227,13 @@ export function SautiChatbot({ isOpen, onToggle }: ChatbotProps) {
           </ScrollArea>
 
           {/* Input Area */}
-          <div className="border-t p-4">
-            <form onSubmit={handleSendMessage} className="flex space-x-2">
+          <div className="border-t p-4 bg-background">
+            <form onSubmit={handleSendMessage} className="flex gap-2">
               <Input
                 value={inputMessage}
                 onChange={(e) => setInputMessage(e.target.value)}
-                placeholder="Ask me about civic info, facts, or the platform..."
-                className="flex-1"
+                placeholder="Ask Sauti..."
+                className="flex-1 text-sm"
                 disabled={chatMutation.isPending}
                 data-testid="input-chat-message"
               />
@@ -211,12 +241,15 @@ export function SautiChatbot({ isOpen, onToggle }: ChatbotProps) {
                 type="submit"
                 size="sm"
                 disabled={chatMutation.isPending || !inputMessage.trim()}
-                className="bg-accent hover:bg-accent/90"
+                className="bg-accent hover:bg-accent/90 text-accent-foreground"
                 data-testid="button-send-message"
               >
                 <i className="fas fa-paper-plane"></i>
               </Button>
             </form>
+            <p className="text-xs text-muted-foreground mt-2">
+              Powered by Groq AI • Fast responses
+            </p>
           </div>
         </CardContent>
       </Card>

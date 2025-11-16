@@ -1,5 +1,7 @@
-import { type User, type InsertUser, type Article, type InsertArticle, type CivicAlert, type InsertCivicAlert, type Job, type InsertJob, type FactCheck, type InsertFactCheck } from "@shared/schema";
+import { type User, type InsertUser, type Article, type InsertArticle, type CivicAlert, type InsertCivicAlert, type Job, type InsertJob, type FactCheck, type InsertFactCheck, users, articles, civicAlerts, jobs, factChecks } from "@shared/schema";
 import { randomUUID } from "crypto";
+import { eq, desc } from "drizzle-orm";
+import { db } from "./db";
 
 export interface IStorage {
   // User methods
@@ -27,318 +29,335 @@ export interface IStorage {
   getFactChecksByUser(userId: string): Promise<FactCheck[]>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-  private articles: Map<string, Article>;
-  private civicAlerts: Map<string, CivicAlert>;
-  private jobs: Map<string, Job>;
-  private factChecks: Map<string, FactCheck>;
-
-  constructor() {
-    this.users = new Map();
-    this.articles = new Map();
-    this.civicAlerts = new Map();
-    this.jobs = new Map();
-    this.factChecks = new Map();
-    this.seedData();
-  }
-
-  private seedData() {
-    // Seed default admin user if not present
-    const adminEmail = "admin@sauticheck.com";
-    if (!Array.from(this.users.values()).find(u => u.email === adminEmail)) {
-      const id = randomUUID();
-      this.users.set(id, {
-        id,
-        username: "admin",
-        email: adminEmail,
-        password: "$2b$10$mbTgI9Ke9PlA9LzSnBXyE.YDMtDpRVssEm4etuZSgnD/jJNNWHq6C", // hash for 'admin123'
-        firstName: "Admin",
-        lastName: "User",
-        location: "HQ",
-        role: "admin",
-        articlesRead: 0,
-        factsChecked: 0,
-        bookmarksCount: 0,
-        createdAt: new Date(),
-      });
-    }
-    // Seed some initial data
-    const sampleArticles: Article[] = [
-      {
-        id: randomUUID(),
-        title: "Kenya Parliament Passes New Economic Stimulus Package",
-        excerpt: "The National Assembly approved a comprehensive economic stimulus package aimed at supporting small businesses and creating employment opportunities for youth across the country.",
-        content: "The Kenyan Parliament has unanimously passed a landmark economic stimulus package...",
-        category: "Politics",
-        source: "The Daily Nation",
-        author: "Jane Wanjiku",
-        imageUrl: "https://images.unsplash.com/photo-1551836022-d5d88e9218df?w=600&h=300&fit=crop",
-        verified: true,
-        publishedAt: new Date(Date.now() - 2 * 60 * 60 * 1000), // 2 hours ago
-        createdAt: new Date(),
-      },
-      {
-        id: randomUUID(),
-        title: "Nairobi County Unveils New Urban Development Plan",
-        excerpt: "The county government announced a comprehensive urban development strategy focusing on affordable housing and improved transportation infrastructure.",
-        content: "Nairobi County Governor announced a comprehensive urban development plan...",
-        category: "Infrastructure",
-        source: "Standard Digital",
-        author: "Peter Maina",
-        imageUrl: "https://images.unsplash.com/photo-1554774853-aae0a22c8aa4?w=600&h=300&fit=crop",
-        verified: true,
-        publishedAt: new Date(Date.now() - 4 * 60 * 60 * 1000), // 4 hours ago
-        createdAt: new Date(),
-      },
-      {
-        id: randomUUID(),
-        title: "New University Scholarship Program Launched",
-        excerpt: "The Ministry of Education announced a new scholarship initiative targeting students from marginalized communities across Kenya.",
-        content: "The Ministry of Education has launched a comprehensive scholarship program...",
-        category: "Education",
-        source: "Capital FM",
-        author: "Sarah Kiprotich",
-        imageUrl: "https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=600&h=300&fit=crop",
-        verified: true,
-        publishedAt: new Date(Date.now() - 6 * 60 * 60 * 1000), // 6 hours ago
-        createdAt: new Date(),
-      },
-      {
-        id: randomUUID(),
-        title: "Healthcare Workers Strike Called Off",
-        excerpt: "The Kenya Medical Practitioners union reached an agreement with the government ending the month-long strike action.",
-        content: "After weeks of negotiations, the healthcare workers strike has been called off...",
-        category: "Health",
-        source: "Nation Media",
-        author: "Dr. James Mwangi",
-        imageUrl: "https://images.unsplash.com/photo-1576091160399-112ba8d25d1f?w=600&h=300&fit=crop",
-        verified: true,
-        publishedAt: new Date(Date.now() - 8 * 60 * 60 * 1000), // 8 hours ago
-        createdAt: new Date(),
-      },
-      {
-        id: randomUUID(),
-        title: "Youth Employment Initiative Creates 10,000 Jobs",
-        excerpt: "A new government initiative in partnership with private sector aims to create sustainable employment opportunities for young Kenyans.",
-        content: "The government has launched an ambitious youth employment initiative...",
-        category: "Economy",
-        source: "Business Daily",
-        author: "Mary Njoki",
-        imageUrl: "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=600&h=300&fit=crop",
-        verified: true,
-        publishedAt: new Date(Date.now() - 12 * 60 * 60 * 1000), // 12 hours ago
-        createdAt: new Date(),
-      },
-    ];
-
-    sampleArticles.forEach(article => this.articles.set(article.id, article));
-
-    // Seed civic alerts
-    const sampleAlerts: CivicAlert[] = [
-      {
-        id: randomUUID(),
-        title: "Voter Registration",
-        message: "IEBC opens voter registration centers across Nairobi. Register by December 15th.",
-        type: "info",
-        category: "Elections",
-        actionText: "Learn More",
-        actionUrl: "#",
-        isActive: true,
-        createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000), // 2 days ago
-      },
-      {
-        id: randomUUID(),
-        title: "Public Hearing",
-        message: "County budget hearing scheduled for Thursday at KICC. Public participation welcome.",
-        type: "info",
-        category: "Budget",
-        actionText: "Attend",
-        actionUrl: "#",
-        isActive: true,
-        createdAt: new Date(Date.now() - 5 * 60 * 60 * 1000), // 5 hours ago
-      },
-      {
-        id: randomUUID(),
-        title: "Tax Deadline",
-        message: "KRA reminds taxpayers of the December 31st deadline for annual returns filing.",
-        type: "warning",
-        category: "Tax",
-        actionText: "File Now",
-        actionUrl: "#",
-        isActive: true,
-        createdAt: new Date(Date.now() - 24 * 60 * 60 * 1000), // 1 day ago
-      },
-    ];
-
-    sampleAlerts.forEach(alert => this.civicAlerts.set(alert.id, alert));
-
-    // Seed jobs
-    const sampleJobs: Job[] = [
-      {
-        id: randomUUID(),
-        title: "Software Developer",
-        company: "Safaricom PLC",
-        location: "Nairobi, Kenya",
-        type: "full-time",
-        description: "We are looking for a talented software developer to join our digital innovation team.",
-        requirements: "Bachelor's degree in Computer Science, 2+ years experience in software development, proficiency in JavaScript and Python.",
-        salary: "KSh 80,000 - 120,000",
-        applicationUrl: "https://safaricom.co.ke/careers",
-        postedAt: new Date(),
-        expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days from now
-      },
-      {
-        id: randomUUID(),
-        title: "Marketing Intern",
-        company: "Equity Bank",
-        location: "Nairobi, Kenya",
-        type: "internship",
-        description: "Join our marketing team as an intern and gain hands-on experience in digital marketing and brand management.",
-        requirements: "Currently pursuing a degree in Marketing, Business, or related field. Strong communication skills and creativity.",
-        salary: "KSh 25,000 stipend",
-        applicationUrl: "https://equitybank.co.ke/careers",
-        postedAt: new Date(),
-        expiresAt: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000), // 15 days from now
-      },
-      {
-        id: randomUUID(),
-        title: "Junior Accountant",
-        company: "Kenya Commercial Bank",
-        location: "Mombasa, Kenya",
-        type: "full-time",
-        description: "We are seeking a detail-oriented junior accountant to support our finance team.",
-        requirements: "Bachelor's degree in Accounting or Finance, CPA Part I preferred, 1+ year experience.",
-        salary: "KSh 60,000 - 80,000",
-        applicationUrl: "https://kcbgroup.com/careers",
-        postedAt: new Date(),
-        expiresAt: new Date(Date.now() + 20 * 24 * 60 * 60 * 1000), // 20 days from now
-      },
-    ];
-
-    sampleJobs.forEach(job => this.jobs.set(job.id, job));
-  }
-
+export class SQLiteStorage implements IStorage {
   async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+    try {
+      const result = db.select().from(users).where(eq(users.id, id)).all();
+      if (!result || result.length === 0) return undefined;
+      return this.formatUser((result as any[])[0]);
+    } catch (error) {
+      console.error("[Storage] Error getting user:", error);
+      return undefined;
+    }
   }
 
   async getUserByEmail(email: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(user => user.email === email);
+    try {
+      const result = db.select().from(users).where(eq(users.email, email)).all();
+      if (!result || result.length === 0) return undefined;
+      return this.formatUser((result as any[])[0]);
+    } catch (error) {
+      console.error("[Storage] Error getting user by email:", error);
+      return undefined;
+    }
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(user => user.username === username);
+    try {
+      const result = db.select().from(users).where(eq(users.username, username)).all();
+      if (!result || result.length === 0) return undefined;
+      return this.formatUser((result as any[])[0]);
+    } catch (error) {
+      console.error("[Storage] Error getting user by username:", error);
+      return undefined;
+    }
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = {
-      ...insertUser,
-      id,
-      articlesRead: 0,
-      factsChecked: 0,
-      bookmarksCount: 0,
-      createdAt: new Date(),
-    };
-    this.users.set(id, user);
-    return user;
+    try {
+      const id = randomUUID();
+      const user = {
+        id,
+        ...insertUser,
+        articlesRead: 0,
+        factsChecked: 0,
+        bookmarksCount: 0,
+        createdAt: Date.now(),
+      };
+
+      db.insert(users).values(user as any).run();
+      console.log("[Storage] User created successfully:", id);
+      
+      // Fetch the created user to ensure it's in the database
+      const savedUser = await this.getUser(id);
+      if (!savedUser) {
+        throw new Error("Failed to save user to database");
+      }
+      return savedUser;
+    } catch (error) {
+      console.error("[Storage] Error creating user:", error);
+      throw error;
+    }
   }
 
   async updateUser(id: string, updates: Partial<User>): Promise<User | undefined> {
-    const user = this.users.get(id);
-    if (!user) return undefined;
-    
-    const updatedUser = { ...user, ...updates };
-    this.users.set(id, updatedUser);
-    return updatedUser;
+    try {
+      const cleanUpdates = { ...updates };
+      delete (cleanUpdates as any).id;
+      
+      db.update(users).set(cleanUpdates as any).where(eq(users.id, id)).run();
+      
+      const result = db.select().from(users).where(eq(users.id, id)).all();
+      
+      if (!result || result.length === 0) return undefined;
+      return this.formatUser((result as any[])[0]);
+    } catch (error) {
+      console.error("[Storage] Error updating user:", error);
+      return undefined;
+    }
   }
 
   async getArticles(limit = 10, offset = 0, category?: string): Promise<Article[]> {
-    let articles = Array.from(this.articles.values());
-    
-    if (category) {
-      articles = articles.filter(article => article.category === category);
+    try {
+      // Only return verified / approved articles to public
+      let query: any = db
+        .select()
+        .from(articles)
+        .where(eq(articles.verified, 1))
+        .orderBy(desc(articles.publishedAt))
+        .limit(limit)
+        .offset(offset);
+
+      if (category) {
+        query = db
+          .select()
+          .from(articles)
+          .where(eq(articles.category, category))
+          .where(eq(articles.verified, 1))
+          .orderBy(desc(articles.publishedAt))
+          .limit(limit)
+          .offset(offset);
+      }
+
+      const results = query.all() as any[];
+      return results.map(article => this.formatArticle(article));
+    } catch (error) {
+      console.error("[Storage] Error getting articles:", error);
+      return [];
     }
-    
-    return articles
-      .sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime())
-      .slice(offset, offset + limit);
   }
 
   async getArticle(id: string): Promise<Article | undefined> {
-    return this.articles.get(id);
+    try {
+      const result = db.select().from(articles).where(eq(articles.id, id)).all();
+      if (!result || result.length === 0) return undefined;
+      return this.formatArticle((result as any[])[0]);
+    } catch (error) {
+      console.error("[Storage] Error getting article:", error);
+      return undefined;
+    }
   }
 
   async createArticle(insertArticle: InsertArticle): Promise<Article> {
     const id = randomUUID();
-    const article: Article = {
-      ...insertArticle,
+    const article = {
       id,
-      publishedAt: new Date(),
-      createdAt: new Date(),
+      ...insertArticle,
+      // If the article is verified (admin-created), publish now – otherwise keep publishedAt null so it's not public
+      publishedAt: Number(insertArticle.verified) === 1 ? Date.now() : null,
+      imageCredit: insertArticle.imageCredit || null,
+      createdAt: Date.now(),
     };
-    this.articles.set(id, article);
-    return article;
+
+    db.insert(articles).values(article as any).run();
+    return this.formatArticle(article as any);
+  }
+
+  // Get pending (unverified) submissions
+  async getPendingArticles(limit = 50, offset = 0): Promise<Article[]> {
+    try {
+      const results = db
+        .select()
+        .from(articles)
+        .where(eq(articles.verified, 0))
+        .orderBy(desc(articles.createdAt))
+        .limit(limit)
+        .offset(offset)
+        .all() as any[];
+
+      return results.map(article => this.formatArticle(article));
+    } catch (error) {
+      console.error("[Storage] Error getting pending articles:", error);
+      return [];
+    }
+  }
+
+  // Approve an article (set verified to 1 and update publishedAt)
+  async approveArticle(id: string): Promise<Article | undefined> {
+    try {
+      db.update(articles).set({ verified: 1, publishedAt: Date.now() as any }).where(eq(articles.id, id)).run();
+      const result = db.select().from(articles).where(eq(articles.id, id)).all() as any[];
+      if (!result || result.length === 0) return undefined;
+      return this.formatArticle(result[0]);
+    } catch (error) {
+      console.error("[Storage] Error approving article:", error);
+      return undefined;
+    }
+  }
+
+  // Reject an article (set verified to -1 so it's not public)
+  async rejectArticle(id: string): Promise<boolean> {
+    try {
+      db.update(articles).set({ verified: -1 }).where(eq(articles.id, id)).run();
+      return true;
+    } catch (error) {
+      console.error("[Storage] Error rejecting article:", error);
+      return false;
+    }
   }
 
   async getCivicAlerts(limit = 10): Promise<CivicAlert[]> {
-    return Array.from(this.civicAlerts.values())
-      .filter(alert => alert.isActive)
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-      .slice(0, limit);
+    try {
+      const results = (db.select().from(civicAlerts).where(eq(civicAlerts.isActive, 1)).orderBy(desc(civicAlerts.createdAt)).limit(limit).all()) as any[];
+
+      return results.map(alert => this.formatCivicAlert(alert));
+    } catch (error) {
+      console.error("[Storage] Error getting civic alerts:", error);
+      return [];
+    }
   }
 
   async createCivicAlert(insertAlert: InsertCivicAlert): Promise<CivicAlert> {
     const id = randomUUID();
-    const alert: CivicAlert = {
-      ...insertAlert,
+    const alert = {
       id,
-      createdAt: new Date(),
+      ...insertAlert,
+      createdAt: Date.now(),
     };
-    this.civicAlerts.set(id, alert);
-    return alert;
+
+    db.insert(civicAlerts).values(alert as any).run();
+    return this.formatCivicAlert(alert as any);
   }
 
   async getJobs(limit = 10, type?: string): Promise<Job[]> {
-    let jobs = Array.from(this.jobs.values());
-    
-    if (type) {
-      jobs = jobs.filter(job => job.type === type);
+    try {
+      let query = db.select().from(jobs).orderBy(desc(jobs.postedAt)).limit(limit);
+
+      if (type) {
+        query = db.select().from(jobs).where(eq(jobs.type, type)).orderBy(desc(jobs.postedAt)).limit(limit);
+      }
+
+      const results = query.all() as any[];
+      return results.map(job => this.formatJob(job));
+    } catch (error) {
+      console.error("[Storage] Error getting jobs:", error);
+      return [];
     }
-    
-    return jobs
-      .sort((a, b) => b.postedAt.getTime() - a.postedAt.getTime())
-      .slice(0, limit);
   }
 
   async createJob(insertJob: InsertJob): Promise<Job> {
     const id = randomUUID();
-    const job: Job = {
-      ...insertJob,
+    const job = {
       id,
-      postedAt: new Date(),
+      ...insertJob,
+      postedAt: Date.now(),
     };
-    this.jobs.set(id, job);
-    return job;
+
+    db.insert(jobs).values(job as any).run();
+    return this.formatJob(job as any);
   }
 
   async createFactCheck(insertFactCheck: InsertFactCheck): Promise<FactCheck> {
     const id = randomUUID();
-    const factCheck: FactCheck = {
-      ...insertFactCheck,
+    const factCheck = {
       id,
-      createdAt: new Date(),
+      ...insertFactCheck,
+      createdAt: Date.now(),
+      sources: insertFactCheck.sources ? JSON.stringify(insertFactCheck.sources) : null,
     };
-    this.factChecks.set(id, factCheck);
-    return factCheck;
+
+    db.insert(factChecks).values(factCheck as any).run();
+    return this.formatFactCheck(factCheck as any);
   }
 
   async getFactChecksByUser(userId: string): Promise<FactCheck[]> {
-    return Array.from(this.factChecks.values())
-      .filter(fc => fc.userId === userId)
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    try {
+      const results = (db.select().from(factChecks).where(eq(factChecks.userId, userId)).orderBy(desc(factChecks.createdAt)).all()) as any[];
+
+      return results.map(fc => this.formatFactCheck(fc));
+    } catch (error) {
+      console.error("[Storage] Error getting fact checks:", error);
+      return [];
+    }
+  }
+
+  // Helper methods to format database results
+  private formatUser(user: any): User {
+    return {
+      id: user.id,
+      username: user.username,
+      email: user.email,
+      password: user.password,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      location: user.location,
+      role: user.role,
+      articlesRead: user.articlesRead,
+      factsChecked: user.factsChecked,
+      bookmarksCount: user.bookmarksCount,
+      createdAt: typeof user.createdAt === 'number' ? new Date(user.createdAt) : user.createdAt,
+    };
+  }
+
+  private formatArticle(article: any): Article {
+    return {
+      id: article.id,
+      title: article.title,
+      excerpt: article.excerpt,
+      content: article.content,
+      category: article.category,
+      source: article.source,
+      author: article.author,
+      imageUrl: article.imageUrl,
+      imageCredit: article.imageCredit,
+      verified: article.verified === 1 || article.verified === true,
+      publishedAt: typeof article.publishedAt === 'number' ? new Date(article.publishedAt) : article.publishedAt,
+      createdAt: typeof article.createdAt === 'number' ? new Date(article.createdAt) : article.createdAt,
+    };
+  }
+
+  private formatCivicAlert(alert: any): CivicAlert {
+    return {
+      id: alert.id,
+      title: alert.title,
+      message: alert.message,
+      type: alert.type,
+      category: alert.category,
+      actionText: alert.actionText,
+      actionUrl: alert.actionUrl,
+      isActive: alert.isActive === 1 || alert.isActive === true,
+      createdAt: typeof alert.createdAt === 'number' ? new Date(alert.createdAt) : alert.createdAt,
+    };
+  }
+
+  private formatJob(job: any): Job {
+    return {
+      id: job.id,
+      title: job.title,
+      company: job.company,
+      location: job.location,
+      type: job.type,
+      description: job.description,
+      requirements: job.requirements,
+      salary: job.salary,
+      applicationUrl: job.applicationUrl,
+      postedAt: typeof job.postedAt === 'number' ? new Date(job.postedAt) : job.postedAt,
+      expiresAt: job.expiresAt ? (typeof job.expiresAt === 'number' ? new Date(job.expiresAt) : job.expiresAt) : undefined,
+    };
+  }
+
+  private formatFactCheck(fc: any): FactCheck {
+    return {
+      id: fc.id,
+      userId: fc.userId,
+      text: fc.text,
+      result: fc.result,
+      confidence: fc.confidence,
+      explanation: fc.explanation,
+      sources: fc.sources ? JSON.parse(fc.sources) : undefined,
+      createdAt: typeof fc.createdAt === 'number' ? new Date(fc.createdAt) : fc.createdAt,
+    };
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new SQLiteStorage();

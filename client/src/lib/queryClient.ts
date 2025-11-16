@@ -3,7 +3,17 @@ import { auth } from "@/lib/auth";
 
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
-    const text = (await res.text()) || res.statusText;
+    // If we get a 403 Forbidden, it might be an invalid token - clear it
+    if (res.status === 403) {
+      const text = await res.text();
+      if (text.includes("Invalid token")) {
+        auth.removeToken();
+        auth.removeUser();
+        // Optionally redirect to login or reload
+        window.location.href = '/login';
+      }
+    }
+    const text = await res.text() || res.statusText;
     throw new Error(`${res.status}: ${text}`);
   }
 }

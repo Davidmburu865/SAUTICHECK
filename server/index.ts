@@ -1,6 +1,10 @@
+import 'dotenv/config';
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
+import fs from "fs";
+import path from "path";
+import { initializeDatabase, seedDatabase } from "./db";
 
 const app = express();
 app.use(express.json());
@@ -37,7 +41,27 @@ app.use((req, res, next) => {
 });
 
 (async () => {
+  // Initialize database
+  try {
+    log("Initializing SQLite database...");
+    initializeDatabase();
+    await seedDatabase();
+    log("Database initialization complete!");
+  } catch (error) {
+    log(`Database initialization error: ${error}`);
+    throw error;
+  }
+
   const server = await registerRoutes(app);
+
+  // Ensure uploads folder exists to store user-uploaded images
+  const uploadsDir = path.join(import.meta.dirname, "uploads");
+  if (!fs.existsSync(uploadsDir)) {
+    fs.mkdirSync(uploadsDir, { recursive: true });
+  }
+
+  // Serve uploads from /uploads so client can render uploaded images
+  app.use('/uploads', express.static(uploadsDir));
 
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
